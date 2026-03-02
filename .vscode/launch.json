@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug: Minecraft Windows64",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/x64/Debug/Minecraft.Client.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/Minecraft.Client/Windows64/GameHDD",
+      "environment": [],
+      "console": "externalTerminal",
+      "preLaunchTask": "Build: Debug x64",
+      "visualizerFile": "${workspaceFolder}/.vscode/minecraft.natvis"
+    },
+    {
+      "name": "Debug: Minecraft Windows64 (sans build)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/x64/Debug/Minecraft.Client.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/Minecraft.Client/Windows64/GameHDD",
+      "environment": [],
+      "console": "externalTerminal"
+    }
+  ]
+}

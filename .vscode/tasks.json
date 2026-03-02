@@ -1,0 +1,61 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build: Debug x64",
+      "type": "process",
+      "command": "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\MSBuild\\Current\\Bin\\amd64\\MSBuild.exe",
+      "args": [
+        "MinecraftConsoles.sln",
+        "/p:Configuration=Debug",
+        "/p:Platform=x64",
+        "/m",
+        "/nologo",
+        "/v:minimal",
+        "/flp:logfile=build.log;verbosity=normal;encoding=UTF-8"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Build: Release x64",
+      "type": "process",
+      "command": "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\MSBuild\\Current\\Bin\\amd64\\MSBuild.exe",
+      "args": [
+        "MinecraftConsoles.sln",
+        "/p:Configuration=Release",
+        "/p:Platform=x64",
+        "/m",
+        "/nologo",
+        "/v:minimal"
+      ],
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Clean: x64",
+      "type": "process",
+      "command": "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\MSBuild\\Current\\Bin\\amd64\\MSBuild.exe",
+      "args": [
+        "MinecraftConsoles.sln",
+        "/t:Clean",
+        "/p:Configuration=Debug",
+        "/p:Platform=x64",
+        "/nologo"
+      ],
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}
