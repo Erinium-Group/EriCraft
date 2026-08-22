@@ -42,14 +42,32 @@ ArchiveFile::ArchiveFile(File file)
 	if(!file.exists())
 	{
 		app.DebugPrintf("Failed to load archive file!\n");//,file.getPath());
+		{
+			// Log path to early_log.txt for diagnosis
+			char pathBuf[512] = {};
+			wcstombs_s(nullptr, pathBuf, file.getPath().c_str(), sizeof(pathBuf)-1);
+			FILE* f = nullptr;
+			fopen_s(&f, "C:\\temp\\early_log.txt", "a");
+			if (f) {
+				fprintf(f, "[ARCHIVE] FATAL: file not found: \"%s\"\n", pathBuf);
+				fflush(f); fclose(f);
+			}
+		}
 		app.FatalLoadError();
+		return; // prevent crash on file.length()==0
 	}
 
 	FileInputStream fis(file);
 
 #if defined _XBOX_ONE || defined __ORBIS__ || defined _WINDOWS64
-	byteArray readArray(file.length());
-	fis.read(readArray,0,file.length());
+	__int64 fileLen = file.length();
+	if (fileLen <= 0)
+	{
+		app.FatalLoadError();
+		return; // prevent assert(elements!=0) in byteArray ctor
+	}
+	byteArray readArray((unsigned int)fileLen);
+	fis.read(readArray,0,(unsigned int)fileLen);
 
 	ByteArrayInputStream bais(readArray);
 	DataInputStream dis(&bais);

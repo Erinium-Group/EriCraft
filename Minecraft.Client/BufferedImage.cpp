@@ -50,6 +50,8 @@ void BufferedImage::ByteFlip4(unsigned int &data)
 BufferedImage::BufferedImage(const wstring& File, bool filenameHasExtension /*=false*/, bool bTitleUpdateTexture /*=false*/, const wstring &drive /*=L""*/)
 {
 	HRESULT hr;
+	width = 0;
+	height = 0;
 	wstring wDrive;
 	wstring filePath;
 	filePath = File;

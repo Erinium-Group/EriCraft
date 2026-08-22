@@ -47,6 +47,11 @@
 
 #endif
 
+#ifdef _WINDOWS64
+extern void elog(const char* msg);
+extern HWND g_hWnd;
+#endif
+
 CRITICAL_SECTION UIController::ms_reloadSkinCS;
 bool UIController::ms_bReloadSkinCSInitialised = false;
 
@@ -391,6 +396,67 @@ void UIController::tick()
 	if(m_accumulatedTicks == 0) tickInput();
 	m_accumulatedTicks = 0;
 
+#ifdef _WINDOWS64
+	// ---- Windows64 mouse → Iggy dispatch (fullscreen group only) ----
+	{
+		static bool  s_prevLMB = false;
+		static bool  s_prevRMB = false;
+		static S32   s_lastX = -1, s_lastY = -1;
+
+		bool curLMB = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+		bool curRMB = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+
+		POINT pt;
+		GetCursorPos(&pt);
+		ScreenToClient(g_hWnd, &pt);
+
+		RECT rc;
+		GetClientRect(g_hWnd, &rc);
+		int cw = rc.right - rc.left;
+		int ch = rc.bottom - rc.top;
+
+		// Map client pixel coords to Iggy render space
+		S32 iggyX = (cw > 0) ? (S32)(pt.x * getScreenWidth()  / cw) : pt.x;
+		S32 iggyY = (ch > 0) ? (S32)(pt.y * getScreenHeight() / ch) : pt.y;
+
+		bool lmbDown  = curLMB && !s_prevLMB;
+		bool lmbUp    = !curLMB && s_prevLMB;
+		bool rmbDown  = curRMB && !s_prevRMB;
+		bool rmbUp    = !curRMB && s_prevRMB;
+		bool moved    = (iggyX != s_lastX || iggyY != s_lastY);
+
+		// Dispatch mouse events to the top scene with a movie (search all layers)
+		UIScene *scene = nullptr;
+		for (int l = eUILayer_COUNT - 1; l >= 0 && !scene; --l)
+		{
+			UIScene *s = m_groups[(int)eUIGroup_Fullscreen]->GetTopScene((EUILayer)l);
+			if (s && s->hasMovie() && s->getMovie()) scene = s;
+		}
+		if (scene)
+		{
+			Iggy *swf = scene->getMovie();
+			IggyEventResult res;
+
+			// Always send mouse move so Flash tracks cursor position for hover
+			{
+				IggyEvent moveEvt;
+				IggyMakeEventMouseMove(&moveEvt, iggyX, iggyY);
+				IggyPlayerDispatchEventRS(swf, &moveEvt, &res);
+			}
+			// Mouse button events — set x,y coordinates so Flash knows WHERE the click is
+			if (lmbDown)  { IggyEvent e; IggyMakeEventMouseButton(&e, IGGY_MOUSEBUTTON_LeftDown);  e.x = iggyX; e.y = iggyY; IggyPlayerDispatchEventRS(swf, &e, &res); }
+			if (lmbUp)    { IggyEvent e; IggyMakeEventMouseButton(&e, IGGY_MOUSEBUTTON_LeftUp);    e.x = iggyX; e.y = iggyY; IggyPlayerDispatchEventRS(swf, &e, &res); }
+			if (rmbDown)  { IggyEvent e; IggyMakeEventMouseButton(&e, IGGY_MOUSEBUTTON_RightDown); e.x = iggyX; e.y = iggyY; IggyPlayerDispatchEventRS(swf, &e, &res); }
+			if (rmbUp)    { IggyEvent e; IggyMakeEventMouseButton(&e, IGGY_MOUSEBUTTON_RightUp);   e.x = iggyX; e.y = iggyY; IggyPlayerDispatchEventRS(swf, &e, &res); }
+		}
+
+		s_prevLMB = curLMB;
+		s_prevRMB = curRMB;
+		s_lastX = iggyX;
+		s_lastY = iggyY;
+	}
+#endif
+
 	for(unsigned int i = 0; i < eUIGroup_COUNT; ++i)
 	{
 		m_groups[i]->tick();
@@ -674,6 +740,16 @@ byteArray UIController::getMovieData(const wstring &filename)
 // INPUT
 void UIController::tickInput()
 {
+#ifdef _WINDOWS64
+	static int s_tickInputLogCount = 0;
+	if (s_tickInputLogCount < 5)
+	{
+		char buf[128];
+		sprintf_s(buf, "[UI] tickInput called, m_bSystemUIShowing=%d", m_bSystemUIShowing ? 1 : 0);
+		elog(buf);
+		s_tickInputLogCount++;
+	}
+#endif
 	// If system/commerce UI up, don't handle input
 	//if(!m_bSysUIShowing && !m_bSystemUIShowing)
 	if(!m_bSystemUIShowing)

@@ -36,6 +36,8 @@ typedef union {
 #define ASSERT_COUNT(a,b)                  ((a) == (b) ? (b) : -1)
 
 static GDrawFunctions gdraw_funcs;
+static int s_dbg_frame = 0;
+static int s_dbg_draw  = 0;
 
 // render target state
 typedef struct
@@ -861,6 +863,7 @@ static void disable_scissor(int force)
 
 static void set_viewport_raw(S32 x, S32 y, S32 w, S32 h)
 {
+   gdraw_log("gdraw: set_viewport_raw x=%d y=%d w=%d h=%d\n", x, y, w, h);
    D3D1X_(VIEWPORT) vp = { (ViewCoord) x, (ViewCoord) y, (ViewCoord) w, (ViewCoord) h, 0.0f, 1.0f };
    gdraw->d3d_context->RSSetViewports(1, &vp);
    gdraw->cview.x = x;
@@ -1014,6 +1017,8 @@ static void RADLINK gdraw_RenderingEnd(void)
 
 static void RADLINK gdraw_RenderTileBegin(S32 x0, S32 y0, S32 x1, S32 y1, S32 pad, GDrawStats *stats)
 {
+   ++s_dbg_frame; s_dbg_draw = 0;
+   gdraw_log("gdraw: RenderTileBegin frame=%d x0=%d y0=%d x1=%d y1=%d pad=%d fw=%d fh=%d\n", s_dbg_frame, x0, y0, x1, y1, pad, gdraw->fw, gdraw->fh);
    if (x0 == 0 && y0 == 0 && x1 == gdraw->fw && y1 == gdraw->fh)
       pad = 0;
 
@@ -1106,6 +1111,7 @@ static ID3D1X(RenderTargetView) *get_active_render_target()
 static void set_render_target(GDrawStats *stats)
 {
    ID3D1X(RenderTargetView) *target = get_active_render_target();
+   gdraw_log("gdraw: set_render_target target=%p main=%p depth=%p\n", target, gdraw->main_framebuffer, gdraw->depth_buffer[0]);
    if (target == gdraw->main_framebuffer) {
       gdraw->d3d_context->OMSetRenderTargets(1, &target, gdraw->depth_buffer[0]);
       gdraw->d3d_context->RSSetState(gdraw->raster_state[gdraw->main_msaa]);
@@ -1124,6 +1130,7 @@ static void set_render_target(GDrawStats *stats)
 
 static rrbool RADLINK gdraw_TextureDrawBufferBegin(gswf_recti *region, gdraw_texture_format /*format*/, U32 flags, void *owner, GDrawStats *stats)
 {
+   gdraw_log("gdraw: TextureDrawBufferBegin frame=%d tw=%d th=%d frametex=%dx%d\n", s_dbg_frame, gdraw->tw, gdraw->th, gdraw->frametex_width, gdraw->frametex_height);
    GDrawFramebufferState *n = gdraw->cur+1;
    GDrawHandle *t = NULL;
    if (gdraw->tw == 0 || gdraw->th == 0) {
@@ -1486,6 +1493,9 @@ static void tag_resources(void *r1, void *r2=NULL, void *r3=NULL, void *r4=NULL)
 
 static void RADLINK gdraw_DrawIndexedTriangles(GDrawRenderState *r, GDrawPrimitive *p, GDrawVertexBuffer *buf, GDrawStats *stats)
 {
+   ++s_dbg_draw;
+   gdraw_log("gdraw: DrawIT frame=%d draw=%d vfmt=%d nverts=%d nidx=%d vb=%p\n",
+             s_dbg_frame, s_dbg_draw, p->vertex_format, p->num_vertices, p->num_indices, buf);
    ID3D1XContext *d3d = gdraw->d3d_context;
    GDrawHandle *vb = (GDrawHandle *) buf;
    int vfmt = p->vertex_format;
@@ -1495,6 +1505,10 @@ static void RADLINK gdraw_DrawIndexedTriangles(GDrawRenderState *r, GDrawPrimiti
       return;
 
    UINT stride = vertsize[vfmt];
+   if (!gdraw->inlayout[vfmt]) {
+      gdraw_log("gdraw: DrawIndexed called with NULL inlayout[%d] - skipping draw\n", vfmt);
+      return;
+   }
    d3d->IASetInputLayout(gdraw->inlayout[vfmt]);
 
    if (vb) {
@@ -1502,11 +1516,13 @@ static void RADLINK gdraw_DrawIndexedTriangles(GDrawRenderState *r, GDrawPrimiti
 
       d3d->IASetVertexBuffers(0, 1, &vb->handle.vbuf.verts, &stride, &offs);
       d3d->IASetIndexBuffer(vb->handle.vbuf.inds, DXGI_FORMAT_R16_UINT, (UINT) (UINTa) p->indices);
+      gdraw_log("gdraw: DrawIndexed(static) nidx=%d verts=%p inds=%p\n", p->num_indices, vb->handle.vbuf.verts, vb->handle.vbuf.inds);
       d3d->DrawIndexed(p->num_indices, 0, 0);
+      gdraw_log("gdraw: DrawIndexed(static) done\n");
    } else if (p->indices) {
       U32 vbytes = p->num_vertices * stride;
       U32 ibytes = p->num_indices * 2;
-      
+
       if (void *vbptr = start_write_dyn(&gdraw->dyn_vb, vbytes)) {
          memcpy(vbptr, p->vertices, vbytes);
          UINT vboffs = end_write_dyn(&gdraw->dyn_vb);
@@ -1517,7 +1533,9 @@ static void RADLINK gdraw_DrawIndexedTriangles(GDrawRenderState *r, GDrawPrimiti
 
             d3d->IASetVertexBuffers(0, 1, &gdraw->dyn_vb.buffer, &stride, &vboffs);
             d3d->IASetIndexBuffer(gdraw->dyn_ib.buffer, DXGI_FORMAT_R16_UINT, iboffs);
+            gdraw_log("gdraw: DrawIndexed(dyn) nidx=%d vboffs=%u iboffs=%u\n", p->num_indices, vboffs, iboffs);
             d3d->DrawIndexed(p->num_indices, 0, 0);
+            gdraw_log("gdraw: DrawIndexed(dyn) done\n");
          }
       }
   } else { // dynamic quads
@@ -1535,7 +1553,9 @@ static void RADLINK gdraw_DrawIndexedTriangles(GDrawRenderState *r, GDrawPrimiti
                UINT offs = end_write_dyn(&gdraw->dyn_vb);
 
                d3d->IASetVertexBuffers(0, 1, &gdraw->dyn_vb.buffer, &stride, &offs);
+               gdraw_log("gdraw: DrawIndexed(quad) count=%d offs=%u\n", (vert_count >> 2) * 6, offs);
                d3d->DrawIndexed((vert_count >> 2) * 6, 0, 0);
+               gdraw_log("gdraw: DrawIndexed(quad) done\n");
             }
             pos += vert_count;
          }
@@ -1889,6 +1909,7 @@ static void create_vertex_shader(ProgramWithCachedVariableLocations *p, ProgramW
 
 static void create_all_shaders_and_state(void)
 {
+   gdraw_log("gdraw: create_all_shaders_and_state START dev=%p ctx=%p\n", gdraw->d3d_device, gdraw->d3d_context);
    ID3D1X(Device) *d3d = gdraw->d3d_device;
    HRESULT hr;
    S32 i, j;
@@ -1906,8 +1927,11 @@ static void create_all_shaders_and_state(void)
       create_vertex_shader(&gdraw->vert[i], vsh);
       HRESULT hr = d3d->CreateInputLayout(vformats[i].desc, vformats[i].nelem, vsh->bytecode, vsh->size, &gdraw->inlayout[i]);
       if (FAILED(hr)) {
+         gdraw_log("gdraw: CreateInputLayout[%d] FAILED hr=0x%08X vshader_ok=%d\n", i, (unsigned)hr, gdraw->vert[i].vshader != nullptr);
          report_d3d_error(hr, "CreateInputLayout", "");
          gdraw->inlayout[i] = NULL;
+      } else {
+         gdraw_log("gdraw: CreateInputLayout[%d] OK inlayout=%p\n", i, gdraw->inlayout[i]);
       }
    }
 
@@ -2031,6 +2055,9 @@ static void create_all_shaders_and_state(void)
       IggyGDrawFree(inds);
    } else
       gdraw->quad_ib = NULL;
+
+   gdraw_log("gdraw: create_all_shaders_and_state done. quad_ib=%p vert[0].vshader=%p inlayout[0]=%p\n",
+             gdraw->quad_ib, gdraw->vert[0].vshader, gdraw->inlayout[0]);
 }
 
 static void destroy_all_shaders_and_state()

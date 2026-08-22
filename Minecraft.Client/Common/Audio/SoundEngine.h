@@ -161,8 +161,9 @@ private:
 	int m_iStream_End_Min,m_iStream_End_Max;
 	int m_iStream_CD_1;
 	bool *m_bHeardTrackA;
+	bool m_bInitialized;	// true only after a successful init()
 
 #ifdef __ORBIS__
 	int32_t m_hBGMAudio;
 #endif
-}; 
+};

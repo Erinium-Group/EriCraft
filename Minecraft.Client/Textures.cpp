@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Textures.h"
+extern void elog(const char* msg);
 #include "TexturePackRepository.h"
 #include "HttpTexture.h"
 #include "MemTexture.h"
@@ -212,6 +213,7 @@ wchar_t *Textures::preLoaded[TN_COUNT] =
 Textures::Textures(TexturePackRepository *skins, Options *options)
 {
 //    pixels = MemoryTracker::createIntBuffer(2048 * 2048);	// 4J removed - now just creating this buffer when we need it
+	elog("[Tex] missingNo");
 	missingNo = new BufferedImage(16, 16, BufferedImage::TYPE_INT_ARGB);
 
     this->skins = skins;
@@ -235,11 +237,15 @@ Textures::Textures(TexturePackRepository *skins, Options *options)
 	*/
 
 	// 4J Stu - Changed these to our PreStitchedTextureMap from TextureMap
+	elog("[Tex] PreStitchedTextureMap terrain");
 	terrain = new PreStitchedTextureMap(Icon::TYPE_TERRAIN, L"terrain", L"textures/blocks/", missingNo, true);
+	elog("[Tex] PreStitchedTextureMap items");
 	items = new PreStitchedTextureMap(Icon::TYPE_ITEM, L"items", L"textures/items/", missingNo, true);
 
 	// 4J - added - preload a set of commonly used textures that can then be referenced directly be an enumerated type rather by string
+	elog("[Tex] loadIndexedTextures");
 	loadIndexedTextures();
+	elog("[Tex] ctor DONE");
 }
 
 void Textures::loadIndexedTextures()
@@ -247,6 +253,7 @@ void Textures::loadIndexedTextures()
 	// 4J - added - preload a set of commonly used textures that can then be referenced directly be an enumerated type rather by string
 	for( int i = 0; i < TN_COUNT - 2; i++ )
 	{
+		char _lm[128]; snprintf(_lm, 128, "[Tex] loadIndexed i=%d name=%ls", i, preLoaded[i]); elog(_lm);
 		preLoadedIdx[i] = loadTexture((TEXTURE_NAME)i, wstring(preLoaded[i]) + L".png");
 	}
 }
@@ -429,6 +436,7 @@ int Textures::loadTexture(TEXTURE_NAME texId, const wstring& resourceName)
 
 	// 4J - removed try/catch
 //    try {
+	elog("[LT] genTextures");
 	int id = MemoryTracker::genTextures();
 
 
@@ -448,8 +456,12 @@ int Textures::loadTexture(TEXTURE_NAME texId, const wstring& resourceName)
 	else
 	{
 		// 4J Stu - Get resource above just returns the name for texture packs
+		elog("[LT] readImage");
 		BufferedImage *bufImage = readImage(texId, pathName); //in);
+		{ char _lm[64]; snprintf(_lm,64,"[LT] readImage done w=%d h=%d", bufImage?bufImage->getWidth():-1, bufImage?bufImage->getHeight():-1); elog(_lm); }
+		elog("[LT] loadTexture(bufImage)");
 		loadTexture(bufImage, id, blur, clamp);
+		elog("[LT] delete bufImage");
 		delete bufImage;
 	}
 
@@ -530,8 +542,10 @@ void Textures::loadTexture(BufferedImage *img, int id, bool blur, bool clamp)
 
     int w = img->getWidth();
     int h = img->getHeight();
+    { char _lm[64]; snprintf(_lm,64,"[LT2] w=%d h=%d MIPMAP=%d",w,h,(int)MIPMAP); elog(_lm); }
 
     intArray rawPixels(w*h);
+    elog("[LT2] getRGB");
     img->getRGB(0, 0, w, h, rawPixels, 0, w);
 
 	if (options != NULL && options->anaglyph3d)

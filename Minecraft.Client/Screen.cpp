@@ -5,6 +5,9 @@
 #include "Tesselator.h"
 #include "Textures.h"
 #include "..\Minecraft.World\SoundTypes.h"
+#ifdef _WINDOWS64
+#include "Windows64\MenuInput.h"
+#endif
 
 
 
@@ -103,44 +106,65 @@ void Screen::init()
 
 void Screen::updateEvents()
 {
-	/* 4J - TODO
-    while (Mouse.next()) {
+#ifdef _WINDOWS64
+    while (MenuInput::HasMouseEvent()) {
         mouseEvent();
     }
-
-    while (Keyboard.next()) {
+    while (MenuInput::HasKeyEvent()) {
         keyboardEvent();
     }
-	*/
-
+#endif
 }
 
 void Screen::mouseEvent()
 {
-	/* 4J - TODO
-    if (Mouse.getEventButtonState()) {
-        int xm = Mouse.getEventX() * width / minecraft.width;
-        int ym = height - Mouse.getEventY() * height / minecraft.height - 1;
-        mouseClicked(xm, ym, Mouse.getEventButton());
+#ifdef _WINDOWS64
+    MouseEvent evt = MenuInput::PopMouseEvent();
+    // Convert window client pixel coords to GUI logical coords
+    // Use actual window client area dimensions (from MenuInput), not width_phys (hardcoded 1280)
+    int clientW = MenuInput::GetClientWidth();
+    int clientH = MenuInput::GetClientHeight();
+    int xm = evt.x * width / clientW;
+    int ym = evt.y * height / clientH;
+    if (evt.down) {
+        mouseClicked(xm, ym, evt.button);
     } else {
-        int xm = Mouse.getEventX() * width / minecraft.width;
-        int ym = height - Mouse.getEventY() * height / minecraft.height - 1;
-        mouseReleased(xm, ym, Mouse.getEventButton());
+        mouseReleased(xm, ym, evt.button);
     }
-	*/
+#endif
 }
 
 void Screen::keyboardEvent()
 {
-	/* 4J - TODO
-    if (Keyboard.getEventKeyState()) {
-        if (Keyboard.getEventKey() == Keyboard.KEY_F11) {
-            minecraft.toggleFullScreen();
-            return;
+#ifdef _WINDOWS64
+    KeyEvent evt = MenuInput::PopKeyEvent();
+    if (evt.down) {
+        // Convert Win32 VK code to Keyboard::KEY_* constant
+        int mappedKey = -1;
+
+        // Letters A-Z: VK 0x41-0x5A → KEY_A(0) - KEY_Z(25)
+        if (evt.vkCode >= 0x41 && evt.vkCode <= 0x5A)
+            mappedKey = evt.vkCode - 0x41;
+        else switch (evt.vkCode)
+        {
+        case VK_SPACE:   mappedKey = Keyboard::KEY_SPACE;  break;
+        case VK_LSHIFT:  mappedKey = Keyboard::KEY_LSHIFT; break;
+        case VK_ESCAPE:  mappedKey = Keyboard::KEY_ESCAPE; break;
+        case VK_BACK:    mappedKey = Keyboard::KEY_BACK;   break;
+        case VK_RETURN:  mappedKey = Keyboard::KEY_RETURN; break;
+        case VK_RSHIFT:  mappedKey = Keyboard::KEY_RSHIFT; break;
+        case VK_UP:      mappedKey = Keyboard::KEY_UP;     break;
+        case VK_DOWN:    mappedKey = Keyboard::KEY_DOWN;    break;
+        case VK_TAB:     mappedKey = Keyboard::KEY_TAB;    break;
         }
-        keyPressed(Keyboard.getEventCharacter(), Keyboard.getEventKey());
+
+        if (mappedKey >= 0) {
+            keyPressed(evt.character, mappedKey);
+        } else if (evt.character != 0) {
+            keyPressed(evt.character, -1);
+        }
     }
-	*/
+#endif
 }
 
 void Screen::tick()
@@ -170,22 +194,18 @@ void Screen::renderBackground(int vo)
 
 void Screen::renderDirtBackground(int vo)
 {
-	// 4J Unused
-#if 0
-    glDisable(GL_LIGHTING);
     glDisable(GL_FOG);
     Tesselator *t = Tesselator::getInstance();
-    glBindTexture(GL_TEXTURE_2D, minecraft->textures->loadTexture(L"/gui/background.png"));
+    glBindTexture(GL_TEXTURE_2D, minecraft->textures->loadTexture(TN_GUI_GUI, L"gui/background.png"));
     glColor4f(1, 1, 1, 1);
     float s = 32;
     t->begin();
     t->color(0x404040);
-    t->vertexUV((float)(0), (float)( height), (float)( 0), (float)( 0), (float)( height / s + vo));
-    t->vertexUV((float)(width), (float)( height), (float)( 0), (float)( width / s), (float)( height / s + vo));
-    t->vertexUV((float)(width), (float)( 0), (float)( 0), (float)( width / s), (float)( 0 + vo));
-    t->vertexUV((float)(0), (float)( 0), (float)( 0), (float)( 0), (float)( 0 + vo));
+    t->vertexUV((float)(0), (float)(height), 0.0f, 0.0f, (float)(height / s + vo));
+    t->vertexUV((float)(width), (float)(height), 0.0f, (float)(width / s), (float)(height / s + vo));
+    t->vertexUV((float)(width), (float)(0), 0.0f, (float)(width / s), (float)(0 + vo));
+    t->vertexUV((float)(0), (float)(0), 0.0f, 0.0f, (float)(0 + vo));
     t->end();
-#endif
 }
 
 bool Screen::isPauseScreen()

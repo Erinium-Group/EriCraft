@@ -30,6 +30,9 @@
 //#include "NetworkManager.h"
 #include "..\..\Minecraft.Client\Tesselator.h"
 #include "..\..\Minecraft.Client\Options.h"
+#include "MenuInput.h"
+#include "..\GameRenderer.h"
+#include "..\Screen.h"
 #include "Sentient\SentientManager.h"
 #include "..\..\Minecraft.World\IntCache.h"
 #include "..\Textures.h"
@@ -309,6 +312,9 @@ ID3D11Texture2D*		g_pDepthStencilBuffer = NULL;
 //
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
+	// Forward input messages to MenuInput for native Screen system
+	MenuInput::HandleMessage(hWnd, message, wParam, lParam);
+
 	int wmId, wmEvent;
 	PAINTSTRUCT ps;
 	HDC hdc;
@@ -458,10 +464,23 @@ LRESULT CALLBACK DlgProc(HWND hWndDlg, UINT Msg, WPARAM wParam, LPARAM lParam)
 }
 
 //--------------------------------------------------------------------------------------
+// Ultra-early file logger — independent of gdraw, writes before anything else
+//--------------------------------------------------------------------------------------
+void elog(const char* msg)
+{
+    FILE* f = nullptr;
+    fopen_s(&f, "C:\\temp\\early_log.txt", "a");
+    if (f) { fputs(msg, f); fputs("\n", f); fflush(f); fclose(f); }
+    OutputDebugStringA(msg);
+    OutputDebugStringA("\n");
+}
+
+//--------------------------------------------------------------------------------------
 // Create Direct3D device and swap chain
 //--------------------------------------------------------------------------------------
 HRESULT InitDevice()
 {
+	elog("[INIT] InitDevice START");
 	HRESULT hr = S_OK;
 
 	RECT rc;
@@ -475,6 +494,7 @@ app.DebugPrintf("width: %d, height: %d\n", width, height);
 
 	UINT createDeviceFlags = 0;
 #ifdef _DEBUG
+	// Try debug layer first; falls back silently if Graphics Tools isn't installed.
 	createDeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
 #endif
 
@@ -508,16 +528,56 @@ app.DebugPrintf("width: %d, height: %d\n", width, height);
 	sd.SampleDesc.Quality = 0;
 	sd.Windowed = TRUE;
 
+	elog("[INIT] Before D3D11CreateDeviceAndSwapChain");
 	for( UINT driverTypeIndex = 0; driverTypeIndex < numDriverTypes; driverTypeIndex++ )
 	{
 		g_driverType = driverTypes[driverTypeIndex];
 		hr = D3D11CreateDeviceAndSwapChain( NULL, g_driverType, NULL, createDeviceFlags, featureLevels, numFeatureLevels,
 			D3D11_SDK_VERSION, &sd, &g_pSwapChain, &g_pd3dDevice, &g_featureLevel, &g_pImmediateContext );
+		if( FAILED(hr) && (createDeviceFlags & D3D11_CREATE_DEVICE_DEBUG) )
+		{
+			elog("[INIT] Debug device failed, retrying without debug layer");
+			// Graphics Tools not installed — retry without debug layer
+			createDeviceFlags &= ~D3D11_CREATE_DEVICE_DEBUG;
+			hr = D3D11CreateDeviceAndSwapChain( NULL, g_driverType, NULL, createDeviceFlags, featureLevels, numFeatureLevels,
+				D3D11_SDK_VERSION, &sd, &g_pSwapChain, &g_pd3dDevice, &g_featureLevel, &g_pImmediateContext );
+		}
 		if( HRESULT_SUCCEEDED( hr ) )
 			break;
 	}
 	if( FAILED( hr ) )
 		return hr;
+	elog("[INIT] D3D11CreateDeviceAndSwapChain OK");
+
+	// If the debug layer is active: disable ALL automatic breaks so execution continues,
+	// and suppress verbose INFO/MESSAGE noise. Our gdraw drain writes errors to
+	// C:\temp\gdraw_log.txt instead. (Windows 10+ debug layer defaults CORRUPTION=TRUE break.)
+	if (createDeviceFlags & D3D11_CREATE_DEVICE_DEBUG)
+	{
+		elog("[INIT] Configuring D3D11 InfoQueue breaks");
+		ID3D11InfoQueue* pInfoQueue = nullptr;
+		if (SUCCEEDED(g_pd3dDevice->QueryInterface(__uuidof(ID3D11InfoQueue), (void**)&pInfoQueue)))
+		{
+			// Disable automatic breaks for all severity levels.
+			pInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_CORRUPTION, FALSE);
+			pInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_ERROR,      FALSE);
+			pInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_WARNING,    FALSE);
+			pInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_INFO,       FALSE);
+			pInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_MESSAGE,    FALSE);
+
+			// Suppress verbose INFO/MESSAGE from the stored queue to reduce log noise.
+			D3D11_MESSAGE_SEVERITY denyList[] = {
+				D3D11_MESSAGE_SEVERITY_INFO,
+				D3D11_MESSAGE_SEVERITY_MESSAGE
+			};
+			D3D11_INFO_QUEUE_FILTER filter = {};
+			filter.DenyList.NumSeverities = ARRAYSIZE(denyList);
+			filter.DenyList.pSeverityList = denyList;
+			pInfoQueue->PushStorageFilter(&filter);
+			pInfoQueue->Release();
+			elog("[INIT] InfoQueue configured OK");
+		}
+	}
 
 	// Create a render target view
 	ID3D11Texture2D* pBackBuffer = NULL;
@@ -541,17 +601,21 @@ app.DebugPrintf("width: %d, height: %d\n", width, height);
 	descDepth.MiscFlags = 0;
 	hr = g_pd3dDevice->CreateTexture2D(&descDepth, NULL, &g_pDepthStencilBuffer);
 
-	D3D11_DEPTH_STENCIL_VIEW_DESC descDSView;
+	D3D11_DEPTH_STENCIL_VIEW_DESC descDSView = {};
 	descDSView.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
 	descDSView.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
 	descDSView.Texture2D.MipSlice = 0;
 
+	elog("[INIT] Before CreateDepthStencilView");
 	hr = g_pd3dDevice->CreateDepthStencilView(g_pDepthStencilBuffer, &descDSView, &g_pDepthStencilView);
+	elog("[INIT] After CreateDepthStencilView");
 
+	elog("[INIT] Before CreateRenderTargetView");
 	hr = g_pd3dDevice->CreateRenderTargetView( pBackBuffer, NULL, &g_pRenderTargetView );
 	pBackBuffer->Release();
 	if( FAILED( hr ) )
 		return hr;
+	elog("[INIT] After CreateRenderTargetView");
 
 	g_pImmediateContext->OMSetRenderTargets( 1, &g_pRenderTargetView, g_pDepthStencilView );
 
@@ -565,7 +629,9 @@ app.DebugPrintf("width: %d, height: %d\n", width, height);
 	vp.TopLeftY = 0;
 	g_pImmediateContext->RSSetViewports( 1, &vp );
 
+	elog("[INIT] Before RenderManager.Initialise (in InitDevice)");
 	RenderManager.Initialise(g_pd3dDevice, g_pSwapChain);
+	elog("[INIT] InitDevice DONE");
 
 	return S_OK;
 }
@@ -605,6 +671,22 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 	UNREFERENCED_PARAMETER(hPrevInstance);
 	UNREFERENCED_PARAMETER(lpCmdLine);
 
+	// Set CWD to <solution_root>\Minecraft.Client\ regardless of where the exe is launched from.
+	// The exe lives in x64\Debug\ or x64\Release\, so go up two levels then into Minecraft.Client.
+	{
+		wchar_t exeDir[MAX_PATH] = {};
+		GetModuleFileNameW(nullptr, exeDir, MAX_PATH);
+		wchar_t* p = wcsrchr(exeDir, L'\\');
+		if (p) *p = L'\0'; // strip filename  → ...x64\Debug
+		p = wcsrchr(exeDir, L'\\');
+		if (p) *p = L'\0'; // strip Debug/Release → ...x64
+		p = wcsrchr(exeDir, L'\\');
+		if (p) *p = L'\0'; // strip x64         → solution root (D:\EriCraft)
+		wchar_t clientDir[MAX_PATH] = {};
+		_snwprintf_s(clientDir, MAX_PATH, L"%s\\Minecraft.Client", exeDir);
+		SetCurrentDirectoryW(clientDir);
+	}
+
 	if(lpCmdLine)
 	{
 		if(lpCmdLine[0] == '1')
@@ -641,11 +723,24 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 
 	hMyInst=hInstance;
 
+	// Initialize COM (required for WIC texture loading, DXGI, etc.)
+	{
+		HRESULT hrCom = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+		// Delete old log so we always start fresh
+		DeleteFileA("C:\\temp\\early_log.txt");
+		char comBuf[64];
+		snprintf(comBuf, 64, "[INIT] CoInitializeEx hr=0x%08X", (unsigned)hrCom);
+		elog(comBuf);
+	}
+	elog("[INIT] _tWinMain started, before InitDevice");
+
 	if( FAILED( InitDevice() ) )
 	{
+		elog("[INIT] InitDevice FAILED");
 		CleanupDevice();
 		return 0;
 	}
+	elog("[INIT] InitDevice returned OK");
 
 #if 0
 	// Main message loop
@@ -699,17 +794,37 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 	}
 
 #endif
+	// Log current working directory — file.exists() relies on it
+	{
+		wchar_t cwdBuf[512] = {};
+		GetCurrentDirectoryW(512, cwdBuf);
+		char cwdA[512] = {};
+		WideCharToMultiByte(CP_ACP, 0, cwdBuf, -1, cwdA, sizeof(cwdA), nullptr, nullptr);
+		char msg[600];
+		snprintf(msg, sizeof(msg), "[INIT] CWD = %s", cwdA);
+		elog(msg);
+	}
+	elog("[INIT] Before loadMediaArchive");
 	app.loadMediaArchive();
+	elog("[INIT] After loadMediaArchive");
 
+	elog("[INIT] Before RenderManager.Initialise (in _tWinMain)");
 	RenderManager.Initialise(g_pd3dDevice, g_pSwapChain);
-	
+	elog("[INIT] After RenderManager.Initialise");
+
+	elog("[INIT] Before loadStringTable");
 	app.loadStringTable();
+	elog("[INIT] After loadStringTable");
+
+	elog("[INIT] Before ui.init");
 	ui.init(g_pd3dDevice,g_pImmediateContext,g_pRenderTargetView,g_pDepthStencilView,g_iScreenWidth,g_iScreenHeight);
+	elog("[INIT] After ui.init");
 
 	////////////////
 	// Initialise //
 	////////////////
 
+	elog("[INIT] Before InputManager.Initialise");
 	// Set the number of possible joypad layouts that the user can switch between, and the number of actions
 	InputManager.Initialise(1,3,MINECRAFT_ACTION_MAX, ACTION_MAX_MENU);
 
@@ -789,7 +904,9 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 	// QNet needs to be setup after profile manager, as we do not want its Notify listener to handle
 	// XN_SYS_SIGNINCHANGED notifications. This does mean that we need to have a callback in the
 	// ProfileManager for XN_LIVE_INVITE_ACCEPTED for QNet.
+	elog("[INIT] Before g_NetworkManager.Initialise");
 	g_NetworkManager.Initialise();
+	elog("[INIT] After g_NetworkManager.Initialise");
 
 
 
@@ -826,8 +943,10 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 	OldChunkStorage::CreateNewThreadStorage();
 	Level::enableLightingCache();
 	Tile::CreateNewThreadStorage();
+	elog("[INIT] Before Minecraft::main");
 
 	Minecraft::main();
+	elog("[INIT] After Minecraft::main (game loop exited)");
 	Minecraft *pMinecraft=Minecraft::GetInstance();
 
 	app.InitGameSettings();
@@ -909,6 +1028,7 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 	}
 #endif
 	MSG msg = {0};
+	static int s_frameCount = 0;
 	while( WM_QUIT != msg.message )
 	{
 		if( PeekMessage( &msg, NULL, 0, 0, PM_REMOVE ) )
@@ -917,7 +1037,10 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 			DispatchMessage( &msg );
 			continue;
 		}
+#define FLOG(msg) do { if(s_frameCount < 5){ char _fm[128]; snprintf(_fm,128,"[LOOP] F%d: " msg, s_frameCount); elog(_fm); } } while(0)
+		FLOG("StartFrame");
 		RenderManager.StartFrame();
+		FLOG("UpdateTime");
 #if 0
 		if(pMinecraft->soundEngine->isStreamingWavebankReady() &&
 			!pMinecraft->soundEngine->isPlayingStreamingGameMusic() &&
@@ -936,15 +1059,18 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 		// 		}
 
 		app.UpdateTime();
+		FLOG("InputManager.Tick");
 		PIXBeginNamedEvent(0,"Input manager tick");
 		InputManager.Tick();
 		PIXEndNamedEvent();
 		PIXBeginNamedEvent(0,"Profile manager tick");
 		//		ProfileManager.Tick();
 		PIXEndNamedEvent();
+		FLOG("StorageManager.Tick");
 		PIXBeginNamedEvent(0,"Storage manager tick");
 		StorageManager.Tick();
 		PIXEndNamedEvent();
+		FLOG("RenderManager.Tick");
 		PIXBeginNamedEvent(0,"Render manager tick");
 		RenderManager.Tick();
 		PIXEndNamedEvent();
@@ -967,24 +1093,36 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 
 		//		LeaderboardManager::Instance()->Tick();
 		// Render game graphics.
+		FLOG("GetGameStarted check");
 		if(app.GetGameStarted())
 		{
+			FLOG("run_middle");
 			pMinecraft->run_middle();
 			app.SetAppPaused( g_NetworkManager.IsLocalGame() && g_NetworkManager.GetPlayerCount() == 1 && ui.IsPauseMenuDisplayed(ProfileManager.GetPrimaryPad()) );
 		}
 		else
 		{
+			FLOG("soundEngine->tick");
 			MemSect(28);
 			pMinecraft->soundEngine->tick(NULL, 0.0f);
 			MemSect(0);
+			FLOG("textures->tick");
 			pMinecraft->textures->tick(true,false);
 			IntCache::Reset();
 			if( app.GetReallyChangingSessionType() )
 			{
 				pMinecraft->tickAllConnections();		// Added to stop timing out when we are waiting after converting to an offline game
 			}
+
+			// Process native menu input and tick (rendering happens after Iggy)
+			if (pMinecraft->screen != NULL)
+			{
+				pMinecraft->screen->updateEvents();
+				pMinecraft->screen->tick();
+			}
 		}
 
+		FLOG("playMusicTick");
 		pMinecraft->soundEngine->playMusicTick();
 
 #ifdef MEMORY_TRACKING
@@ -1020,8 +1158,37 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 			bDumpTextureUsage = false;
 		}
 #endif
-		ui.tick();
-		ui.render();
+		// Native C++ menu system: skip Iggy entirely when a native screen is active
+		if (!app.GetGameStarted() && pMinecraft->screen != NULL && pMinecraft->gameRenderer != NULL)
+		{
+			FLOG("menu render");
+
+			// Clear the backbuffer so we start fresh (no Iggy artifacts)
+			glClearColor(0.12f, 0.12f, 0.18f, 1.0f);
+			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+			// Set up 2D orthographic projection for GUI
+			pMinecraft->gameRenderer->setupGuiScreen();
+
+			// Convert mouse pixel coords to GUI logical coords
+			RECT rc;
+			GetClientRect(g_hWnd, &rc);
+			int clientW = rc.right - rc.left;
+			int clientH = rc.bottom - rc.top;
+			int guiW = pMinecraft->screen->width;
+			int guiH = pMinecraft->screen->height;
+			int xm = (clientW > 0) ? MenuInput::GetMouseX() * guiW / clientW : 0;
+			int ym = (clientH > 0) ? MenuInput::GetMouseY() * guiH / clientH : 0;
+			pMinecraft->screen->render(xm, ym, 0.0f);
+		}
+		else
+		{
+			// Iggy/Flash UI only when no native screen (or during gameplay)
+			FLOG("ui.tick");
+			ui.tick();
+			FLOG("ui.render");
+			ui.render();
+		}
 #if 0
 		app.HandleButtonPresses();
 
@@ -1062,7 +1229,11 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 		RenderManager.Set_matrixDirty();
 #endif
 		// Present the frame.
+		FLOG("Present");
 		RenderManager.Present();
+		FLOG("Frame DONE");
+		++s_frameCount;
+#undef FLOG
 
 		ui.CheckMenuDisplayed();
 #if 0

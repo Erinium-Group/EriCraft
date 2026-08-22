@@ -163,7 +163,7 @@
     <Link>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ProgramDatabaseFile>$(OutDir)$(ProjectName).pdb</ProgramDatabaseFile>
-      <AdditionalDependencies>d3d11.lib;..\Minecraft.World\x64_Debug\Minecraft.World.lib;%(AdditionalDependencies);XInput9_1_0.lib;..\Minecraft.Client\Windows64\Miles\Lib\mss64.lib</AdditionalDependencies>
+      <AdditionalDependencies>d3d11.lib;d3dcompiler.lib;windowscodecs.lib;ole32.lib;..\Minecraft.World\x64_Debug\Minecraft.World.lib;%(AdditionalDependencies);XInput9_1_0.lib;..\Minecraft.Client\Windows64\Miles\Lib\mss64.lib</AdditionalDependencies>
       <ShowProgress>NotSet</ShowProgress>
       <SuppressStartupBanner>false</SuppressStartupBanner>
     </Link>
@@ -3547,6 +3547,7 @@
     <ClCompile Include="Windows64\4JStubs\4J_Render_stub.cpp" />
     <ClCompile Include="Windows64\4JStubs\4J_Input_stub.cpp" />
     <ClCompile Include="Windows64\4JStubs\4J_Storage_stub.cpp" />
+    <ClCompile Include="Windows64\MenuInput.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Library Include="Windows64\4JLibs\libs\4J_Input.lib">

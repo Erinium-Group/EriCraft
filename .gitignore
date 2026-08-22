@@ -32,3 +32,4 @@
 *.app
 /x64/Debug
 /Minecraft.Client/x64/Debug
+/Minecraft.Client/Minecraft.Client/x64/Debug

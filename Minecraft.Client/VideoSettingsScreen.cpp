@@ -55,6 +55,7 @@ void VideoSettingsScreen::buttonClicked(Button *button)
 	{
         minecraft->options->save();
         minecraft->setScreen(lastScreen);
+        return;  // Don't reinit this screen after it's been replaced
     }
 
     ScreenSizeCalculator ssc(minecraft->options, minecraft->width, minecraft->height);

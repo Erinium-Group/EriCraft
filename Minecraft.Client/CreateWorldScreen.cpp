@@ -3,16 +3,22 @@
 #include "EditBox.h"
 #include "Button.h"
 #include "SurvivalMode.h"
+#include "Options.h"
 #include "..\Minecraft.World\net.minecraft.locale.h"
 #include "..\Minecraft.World\StringHelpers.h"
 #include "..\Minecraft.World\net.minecraft.world.level.h"
 #include "..\Minecraft.World\net.minecraft.world.level.storage.h"
 #include "..\Minecraft.World\SharedConstants.h"
 #include "..\Minecraft.World\Random.h"
+#ifdef _WINDOWS64
+#include "MinecraftServer.h"
+#include "Common\Network\GameNetworkManager.h"
+#endif
 
 CreateWorldScreen::CreateWorldScreen(Screen *lastScreen)
 {
 	done = false;	// 4J added
+	survivalMode = true;
 	this->lastScreen = lastScreen;
 }
 
@@ -20,10 +26,6 @@ void CreateWorldScreen::tick()
 {
     nameEdit->tick();
     seedEdit->tick();
-
-	// 4J - debug code - to be removed
-	static int count = 0;
-	if(count++ == 100 ) buttonClicked(buttons[0]);
 }
 
 void CreateWorldScreen::init()
@@ -32,10 +34,16 @@ void CreateWorldScreen::init()
 
     Keyboard::enableRepeatEvents(true);
     buttons.clear();
+
+    // Game mode button (id=2)
+    wstring gameModeLabel = language->getElement(L"selectWorld.gameMode") + L": " +
+        language->getElement(survivalMode ? L"selectWorld.gameMode.survival" : L"selectWorld.gameMode.creative");
+    buttons.push_back(new Button(2, width / 2 - 100, height / 4 + 24 * 2 - 14, gameModeLabel));
+
     buttons.push_back(new Button(0, width / 2 - 100, height / 4 + 24 * 4 + 12, language->getElement(L"selectWorld.create")));
     buttons.push_back(new Button(1, width / 2 - 100, height / 4 + 24 * 5 + 12, language->getElement(L"gui.cancel")));
 
-    nameEdit = new EditBox(this, font, width / 2 - 100, 60, 200, 20, language->getElement(L"testWorld")); // 4J - test - should be L"selectWorld.newWorld"
+    nameEdit = new EditBox(this, font, width / 2 - 100, 60, 200, 20, language->getElement(L"selectWorld.newWorld"));
     nameEdit->inFocus = true;
     nameEdit->setMaxLength(32);
 
@@ -90,10 +98,16 @@ void CreateWorldScreen::buttonClicked(Button *button)
 	{
         minecraft->setScreen(lastScreen);
     }
+	else if (button->id == 2)
+	{
+        // Toggle game mode
+        survivalMode = !survivalMode;
+        Language *language = Language::getInstance();
+        button->msg = language->getElement(L"selectWorld.gameMode") + L": " +
+            language->getElement(survivalMode ? L"selectWorld.gameMode.survival" : L"selectWorld.gameMode.creative");
+    }
 	else if (button->id == 0)
 	{
-        // note: code copied from SelectWorldScreen
-        minecraft->setScreen(NULL);
         if (done) return;
         done = true;
 
@@ -102,24 +116,41 @@ void CreateWorldScreen::buttonClicked(Button *button)
 
 		if (seedString.length() != 0)
 		{
-            // try to convert it to a long first
-//            try {	// 4J - removed try/catch
             __int64 value = _fromString<__int64>(seedString);
             if (value != 0)
 			{
                 seedValue = value;
             }
- //           } catch (NumberFormatException e) {
- //               // not a number, fetch hash value
- //               seedValue = seedString.hashCode();
- //           }
         }
 
-// 4J Stu - This screen is not used, so removing this to stop the build failing
-#if 0
-        minecraft->gameMode = new SurvivalMode(minecraft);
-        minecraft->selectLevel(resultFolder, nameEdit->getValue(), seedValue);
+#ifdef _WINDOWS64
+        // Configure game host options before starting
+        app.SetGameHostOption(eGameHostOption_Difficulty, minecraft->options->difficulty);
+        app.SetGameHostOption(eGameHostOption_GameType, survivalMode ? GameType::SURVIVAL->getId() : GameType::CREATIVE->getId());
+        app.SetGameHostOption(eGameHostOption_Structures, 1);
+        app.SetGameHostOption(eGameHostOption_BonusChest, 0);
+        app.SetGameHostOption(eGameHostOption_PvP, 1);
+        app.SetGameHostOption(eGameHostOption_TrustPlayers, 0);
+        app.SetGameHostOption(eGameHostOption_FireSpreads, 1);
+        app.SetGameHostOption(eGameHostOption_TNT, 1);
+        app.SetGameHostOption(eGameHostOption_HostCanFly, survivalMode ? 0 : 1);
+        app.SetGameHostOption(eGameHostOption_HostCanChangeHunger, survivalMode ? 0 : 1);
+        app.SetGameHostOption(eGameHostOption_HostCanBeInvisible, survivalMode ? 0 : 1);
+
+        // Start a single-player game using the 4J network/server pipeline
+        g_NetworkManager.HostGame(1, false, false, MINECRAFT_NET_MAX_PLAYERS, 0);
+
+        NetworkGameInitData *param = new NetworkGameInitData();
+        param->seed = seedValue;
+        param->saveData = NULL;
+        param->settings = app.GetGameHostOption(eGameHostOption_All);
+
+        // Close the menu screen — TitleScreen will show briefly during loading
         minecraft->setScreen(NULL);
+
+        // Launch game on a separate thread (same flow as Iggy UI)
+        C4JThread* thread = new C4JThread(&CGameNetworkManager::RunNetworkGameThreadProc, (LPVOID)param, "NetworkGame", 256 * 1024);
+        thread->Run();
 #endif
     }
 
@@ -151,7 +182,6 @@ void CreateWorldScreen::render(int xm, int ym, float a)
 {
 	Language *language = Language::getInstance();
 
-	// fill(0, 0, width, height, 0x40000000);
 	renderBackground();
 
 	drawCenteredString(font, language->getElement(L"selectWorld.create"), width / 2, height / 4 - 60 + 20, 0xffffff);
@@ -160,6 +190,12 @@ void CreateWorldScreen::render(int xm, int ym, float a)
 
 	drawString(font, language->getElement(L"selectWorld.enterSeed"), width / 2 - 100, 104, 0xa0a0a0);
 	drawString(font, language->getElement(L"selectWorld.seedInfo"), width / 2 - 100, 140, 0xa0a0a0);
+
+	// Game mode description below the game mode button
+	wstring line1Key = survivalMode ? L"selectWorld.gameMode.survival.line1" : L"selectWorld.gameMode.creative.line1";
+	wstring line2Key = survivalMode ? L"selectWorld.gameMode.survival.line2" : L"selectWorld.gameMode.creative.line2";
+	drawCenteredString(font, language->getElement(line1Key), width / 2, height / 4 + 24 * 2 + 10, 0xa0a0a0);
+	drawCenteredString(font, language->getElement(line2Key), width / 2, height / 4 + 24 * 2 + 22, 0xa0a0a0);
 
 	nameEdit->render();
 	seedEdit->render();

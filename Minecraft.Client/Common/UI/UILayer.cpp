@@ -3,6 +3,10 @@
 #include "UILayer.h"
 #include "UIScene.h"
 
+#ifdef _WINDOWS64
+extern void elog(const char* msg);
+#endif
+
 UILayer::UILayer(UIGroup *parent)
 {
 	m_parentGroup = parent;

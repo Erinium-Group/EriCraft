@@ -1,9 +1,12 @@
 #pragma once
+#include <unordered_map>
 
 class Language
 {
 private:
 	static Language *singleton;
+	std::unordered_map<wstring, wstring> translations;
+	void loadDefaults();
 public:
 	Language();
     static Language *getInstance();

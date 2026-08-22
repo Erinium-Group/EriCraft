@@ -55,6 +55,13 @@ void TitleScreen::tick()
 
 void TitleScreen::keyPressed(wchar_t eventCharacter, int eventKey)
 {
+    if (eventKey == Keyboard::KEY_RETURN)
+    {
+        // Find the selected (hovered) button — for now trigger Singleplayer by default
+        // Arrow key selection would need a selectedIndex, but mouse hover + click already works
+    }
+
+    Screen::keyPressed(eventCharacter, eventKey);
 }
 
 void TitleScreen::init()
@@ -126,35 +133,18 @@ void TitleScreen::buttonClicked(Button *button)
 
 void TitleScreen::render(int xm, int ym, float a)
 {
-	// 4J Unused
-#if 0
     renderBackground();
-    Tesselator *t = Tesselator::getInstance();
 
-    int logoWidth = 155 + 119;
-    int logoX = width / 2 - logoWidth / 2;
-    int logoY = 30;
+    // Title text
+    drawCenteredString(font, L"EriCraft", width / 2, 30, 0xffffff);
 
-    glBindTexture(GL_TEXTURE_2D, minecraft->textures->loadTexture(L"/title/mclogo.png"));
-    glColor4f(1, 1, 1, 1);
-    blit(logoX + 0, logoY + 0, 0, 0, 155, 44);
-    blit(logoX + 155, logoY + 0, 0, 45, 155, 44);
-    t->color(0xffffff);
-    glPushMatrix();
-    glTranslatef((float)width / 2 + 90, 70, 0);
+    // Version string
+    drawString(font, L"EriCraft v0.1", 2, 2, 0x505050);
 
-    glRotatef(-20, 0, 0, 1);
-    float sss = 1.8f - Mth::abs(Mth::sin(System::currentTimeMillis() % 1000 / 1000.0f * PI * 2) * 0.1f);
+    // Copyright
+    wstring msg = L"Based on Minecraft by Mojang AB";
+    drawString(font, msg, width - font->width(msg) - 2, height - 10, 0x808080);
 
-    sss = sss * 100 / (font->width(splash) + 8 * 4);
-    glScalef(sss, sss, sss);
-    drawCenteredString(font, splash, 0, -8, 0xffff00);
-    glPopMatrix();
-
-    drawString(font, ClientConstants::VERSION_STRING, 2, 2, 0x505050);
-    wstring msg = L"Copyright Mojang AB. Do not distribute.";
-    drawString(font, msg, width - font->width(msg) - 2, height - 10, 0xffffff);
-
+    // Render buttons (Singleplayer, Multiplayer, Mods, Options, Quit)
     Screen::render(xm, ym, a);
-#endif
 }

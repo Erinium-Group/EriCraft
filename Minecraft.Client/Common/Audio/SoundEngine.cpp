@@ -17,6 +17,7 @@
 #ifdef _WINDOWS64
 #include "..\..\Minecraft.Client\Windows64\Windows64_App.h"
 #include "..\..\Minecraft.Client\Windows64\Miles\include\imssapi.h"
+extern void elog(const char* msg);
 #endif
 
 #ifdef __ORBIS__
@@ -56,7 +57,7 @@ void SoundEngine::playMusicTick() {};
 #else
 
 #ifdef _WINDOWS64
-char SoundEngine::m_szSoundPath[]={"Durango\\Sound\\"};
+char SoundEngine::m_szSoundPath[]={""};          // Minecraft.msscmp is in the CWD
 char SoundEngine::m_szMusicPath[]={"music\\"};
 char SoundEngine::m_szRedistName[]={"redist64"};
 #elif defined _DURANGO
@@ -204,6 +205,9 @@ void AILCALL MilesMixerCB(HDIGDRIVER dig)
 void SoundEngine::init(Options *pOptions)
 {
 	app.DebugPrintf("---SoundEngine::init\n");
+#ifdef _WINDOWS64
+	elog("[SE] init START");
+#endif
 #ifdef __DISABLE_MILES__
 	return;
 #endif
@@ -257,13 +261,19 @@ void SoundEngine::init(Options *pOptions)
 	if (m_hDriver == 0)
 	{
 		app.DebugPrintf("Couldn't open digital sound driver. (%s)\n", AIL_last_error());
+#ifdef _WINDOWS64
+		elog("[SE] AIL_open_digital_driver FAILED");
+#endif
 		AIL_shutdown();
 #ifdef __ORBIS__
 		C4JThread::PopAffinity();
-#endif 
+#endif
 		return;
 	}
 	app.DebugPrintf("---SoundEngine::init - driver opened\n");
+#ifdef _WINDOWS64
+	elog("[SE] driver opened OK");
+#endif
 
 #ifdef __PSVITA__
 
@@ -285,14 +295,20 @@ void SoundEngine::init(Options *pOptions)
 	if (AIL_startup_event_system(m_hDriver, 1024*20, 0, 1024*128) == 0)
 	{
 		app.DebugPrintf("Couldn't init event system (%s).\n", AIL_last_error());
+#ifdef _WINDOWS64
+		elog("[SE] AIL_startup_event_system FAILED");
+#endif
 		AIL_close_digital_driver(m_hDriver);
 		AIL_shutdown();
 #ifdef __ORBIS__
 		C4JThread::PopAffinity();
-#endif 
+#endif
 		app.DebugPrintf("---SoundEngine::init - AIL_startup_event_system failed\n");
 		return;
 	}
+#ifdef _WINDOWS64
+	elog("[SE] event system OK");
+#endif
 	char szBankName[255];
 #if defined __PS3__ 
 	if(app.GetBootedFromDiscPatch())
@@ -319,19 +335,28 @@ void SoundEngine::init(Options *pOptions)
 
 	strcat((char *)szBankName,"Minecraft.msscmp");
 
+#ifdef _WINDOWS64
+	{ char _tmp[300]; snprintf(_tmp,300,"[SE] loading soundbank: %s",szBankName); elog(_tmp); }
+#endif
 	m_hBank=AIL_add_soundbank(szBankName, 0);
 
 	if(m_hBank == NULL)
 	{
 		char *Error=AIL_last_error();
 		app.DebugPrintf("Couldn't open soundbank: %s (%s)\n", szBankName, Error);
+#ifdef _WINDOWS64
+		{ char _tmp[300]; snprintf(_tmp,300,"[SE] soundbank FAILED: %s",szBankName); elog(_tmp); }
+#endif
 		AIL_close_digital_driver(m_hDriver);
 		AIL_shutdown();
 #ifdef __ORBIS__
 		C4JThread::PopAffinity();
-#endif 
+#endif
 		return;
 	}
+#ifdef _WINDOWS64
+	elog("[SE] soundbank loaded OK");
+#endif
 
 	//#ifdef _DEBUG
 	HMSSENUM token = MSS_FIRST;
@@ -350,6 +375,10 @@ void SoundEngine::init(Options *pOptions)
 
 	m_MasterMusicVolume=1.0f;
 	m_MasterEffectsVolume=1.0f;
+	m_bInitialized=true;
+#ifdef _WINDOWS64
+	elog("[SE] init COMPLETE - m_bInitialized=true");
+#endif
 
 	//AIL_set_variable_float(0,"UserEffectVol",1);
 
@@ -403,7 +432,8 @@ void SoundEngine::SetStreamingSounds(int iOverworldMin, int iOverWorldMax, int i
 // AP - moved to a separate function so it can be called from the mixer callback on Vita
 void SoundEngine::updateMiles()
 {
-#ifdef __PSVITA__ 
+	if(!m_bInitialized) return;
+#ifdef __PSVITA__
 	//CD - We must check for Background Music [BGM] at any point
 	//If it's playing disable our audio, otherwise enable
 	int NoBGMPlaying = sceAudioOutGetAdopt(SCE_AUDIO_OUT_PORT_TYPE_BGM);
@@ -705,9 +735,12 @@ SoundEngine::SoundEngine()
 {
 	random = new Random();
 	m_hStream=0;
+	m_hDriver=0;
+	m_hBank=0;
+	m_bInitialized=false;
 	m_StreamState=eMusicStreamState_Idle;
 	m_iMusicDelay=0;
-	m_validListenerCount=0; 
+	m_validListenerCount=0;
 
 	m_bHeardTrackA=NULL;
 
@@ -753,6 +786,7 @@ void SoundEngine::GetSoundName(char *szSoundName,int iSound)
 /////////////////////////////////////////////
 void SoundEngine::play(int iSound, float x, float y, float z, float volume, float pitch)
 {
+	if(!m_bInitialized) return;
 	U8 szSoundName[256];
 
 	if(iSound==-1)
@@ -810,8 +844,9 @@ void SoundEngine::play(int iSound, float x, float y, float z, float volume, floa
 //	playUI
 //
 /////////////////////////////////////////////
-void SoundEngine::playUI(int iSound, float volume, float pitch) 
+void SoundEngine::playUI(int iSound, float volume, float pitch)
 {
+	if(!m_bInitialized) return;
 	U8 szSoundName[256];
 	wstring name;
 	// we have some game sounds played as UI sounds...
@@ -1128,7 +1163,19 @@ int SoundEngine::OpenStreamThreadProc( void* lpParameter )
 	return 0;
 #endif
 	SoundEngine *soundEngine = (SoundEngine *)lpParameter;
+#ifdef _WINDOWS64
+	// Guard: check file exists before calling AIL_open_stream to avoid a crash on missing .binka
+	FILE *_f = nullptr;
+	fopen_s(&_f, soundEngine->m_szStreamName, "rb");
+	if(_f) {
+		fclose(_f);
+		soundEngine->m_hStream = AIL_open_stream(soundEngine->m_hDriver, soundEngine->m_szStreamName, 0);
+	} else {
+		soundEngine->m_hStream = 0;
+	}
+#else
 	soundEngine->m_hStream = AIL_open_stream(soundEngine->m_hDriver,soundEngine->m_szStreamName,0);
+#endif
 	return 0;
 }
 
@@ -1146,8 +1193,9 @@ void SoundEngine::playMusicTick()
 }
 
 // AP - moved to a separate function so it can be called from the mixer callback on Vita
-void SoundEngine::playMusicUpdate() 
+void SoundEngine::playMusicUpdate()
 {
+	if(!m_bInitialized) return;
 	//return;
 	static bool firstCall = true;
 	static float fMusicVol = 0.0f;
@@ -1335,7 +1383,15 @@ void SoundEngine::playMusicUpdate()
 			delete m_openStreamThread;
 			m_openStreamThread = NULL;
 
-			HSAMPLE hSample = AIL_stream_sample_handle( m_hStream); 
+			if(m_hStream == 0)
+			{
+				// File not found or stream failed to open — go back to idle to retry later
+				m_StreamState = eMusicStreamState_Idle;
+				m_iMusicDelay = 200; // wait before retrying
+				break;
+			}
+
+			HSAMPLE hSample = AIL_stream_sample_handle( m_hStream);
 
 			// 4J-PB - causes the falloff to be calculated on the PPU instead of the SPU, and seems to resolve our distorted sound issue
 			AIL_register_falloff_function_callback(hSample,&custom_falloff_function);

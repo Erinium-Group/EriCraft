@@ -137,3 +137,4 @@ void RADLINK gdraw_D3D11_DestroyTextureFromResource(GDrawTexture *tex);
 
 // 4J added
 extern void RADLINK gdraw_D3D11_setViewport_4J();
+extern void gdraw_D3D11_DrainMessages(void);

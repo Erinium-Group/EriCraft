@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "Minecraft.h"
+
+extern void elog(const char* msg);
 #include "GameMode.h"
 #include "Timer.h"
 #include "ProgressRenderer.h"
@@ -311,16 +313,23 @@ void Minecraft::init()
 
 	// glClearColor(0.2f, 0.2f, 0.2f, 1);
 
+	elog("[init] getWorkingDirectory");
 	workingDirectory = getWorkingDirectory();
+	elog("[init] McRegionLevelStorageSource");
 	levelSource = new McRegionLevelStorageSource(File(workingDirectory, L"saves"));
 	//        levelSource = new MemoryLevelStorageSource();
+	elog("[init] Options");
 	options = new Options(this, workingDirectory);
+	elog("[init] TexturePackRepository");
 	skins = new TexturePackRepository(workingDirectory, this);
 	skins->addDebugPacks();
+	elog("[init] Textures");
 	textures = new Textures(skins, options);
 	//renderLoadingScreen();
 
+	elog("[init] Font Default");
 	font = new Font(options, L"font/Default.png", textures, false, TN_DEFAULT_FONT, 23, 20, 8, 8, SFontData::Codepoints);
+	elog("[init] Font Alternate");
 	altFont = new Font(options, L"font/alternate.png", textures, false, TN_ALT_FONT, 16, 16, 8, 8);
 
 	//if (options.languageCode != null) {
@@ -335,7 +344,9 @@ void Minecraft::init()
 	//GrassColor::init(textures->loadTexturePixels(L"misc/grasscolor.png"));
 	//FoliageColor::init(textures->loadTexturePixels(L"misc/foliagecolor.png"));
 
+	elog("[init] GameRenderer");
 	gameRenderer = new GameRenderer(this);
+	elog("[init] itemInHandRenderer");
 	EntityRenderDispatcher::instance->itemInHandRenderer = new ItemInHandRenderer(this,false);
 
 	for( int i=0 ; i<4 ; ++i )
@@ -354,6 +365,7 @@ void Minecraft::init()
 	//renderLoadingScreen();
 
 	//Keyboard::create();
+	elog("[init] Mouse::create");
 	Mouse::create();
 #if 0	// 4J - removed
 	mouseHandler = new MouseHandler(parent);
@@ -371,6 +383,7 @@ void Minecraft::init()
 	// width = Display.getDisplayMode().getWidth();
 	// height = Display.getDisplayMode().getHeight();
 
+	elog("[init] GL setup");
 	glEnable(GL_TEXTURE_2D);
 	glShadeModel(GL_SMOOTH);
 	glClearDepth(1.0);
@@ -389,13 +402,17 @@ void Minecraft::init()
 
 	//    openGLCapabilities = new OpenGLCapabilities();	// 4J - removed
 
+	elog("[init] LevelRenderer");
 	levelRenderer = new LevelRenderer(this, textures);
+	elog("[init] textures->stitch");
 	textures->stitch();
 
 	glViewport(0, 0, width, height);
 
+	elog("[init] ParticleEngine");
 	particleEngine = new ParticleEngine(level, textures);
 	//    try {	// 4J - removed try/catch
+	elog("[init] BackgroundDownloader");
 	bgLoader = new BackgroundDownloader(workingDirectory, this);
 	bgLoader->start();
 	//    } catch (Exception e) {
@@ -404,6 +421,7 @@ void Minecraft::init()
 	MemSect(31);
 	checkGlError(L"Post startup");
 	MemSect(0);
+	elog("[init] Gui");
 	gui = new Gui(this);
 
 	if (connectToIp != L"")	// 4J - was NULL comparison
@@ -412,11 +430,16 @@ void Minecraft::init()
 	}
 	else
 	{
+		elog("[init] setScreen TitleScreen");
 		setScreen(new TitleScreen());
+		elog("[init] setScreen done");
 	}
+	elog("[init] ProgressRenderer");
 	progressRenderer = new ProgressRenderer(this);
 
+	elog("[init] CBuffLockStaticCreations");
 	RenderManager.CBuffLockStaticCreations();
+	elog("[init] ALL DONE");
 }
 
 void Minecraft::renderLoadingScreen()
@@ -822,7 +845,9 @@ void Minecraft::run()
 {
 	running = true;
 	//    try {	// 4J - removed try/catch
+	elog("[MC] init() START");
 	init();
+	elog("[MC] init() DONE");
 	//    } catch (Exception e) {
 	//        e.printStackTrace();
 	//       crash(new CrashReport("Failed to start game", e));
@@ -4279,7 +4304,9 @@ void Minecraft::startAndConnectTo(const wstring& name, const wstring& sid, const
 	Minecraft *minecraft;
 	// 4J - was new Minecraft(frame, canvas, NULL, 854, 480, fullScreen);
 
+	elog("[MC] new Minecraft(...)");
 	minecraft = new Minecraft(NULL, NULL, NULL, 1280, 720, fullScreen);
+	elog("[MC] new Minecraft done");
 
 	/* - 4J - removed
 	{
@@ -4337,7 +4364,9 @@ void Minecraft::startAndConnectTo(const wstring& name, const wstring& sid, const
 	});
 	*/
 	// 4J - TODO - consider whether we need to actually create a thread here
+	elog("[MC] minecraft->run()");
 	minecraft->run();
+	elog("[MC] minecraft->run() returned");
 }
 
 ClientConnection *Minecraft::getConnection(int iPad)
@@ -4364,15 +4393,23 @@ void Minecraft::main()
 
 	useLomp = true;
 
+	elog("[MC] MinecraftWorld_RunStaticCtors");
 	MinecraftWorld_RunStaticCtors();
+	elog("[MC] EntityRenderDispatcher::staticCtor");
 	EntityRenderDispatcher::staticCtor();
+	elog("[MC] TileEntityRenderDispatcher::staticCtor");
 	TileEntityRenderDispatcher::staticCtor();
+	elog("[MC] User::staticCtor");
 	User::staticCtor();
+	elog("[MC] Tutorial::staticCtor");
 	Tutorial::staticCtor();
+	elog("[MC] ColourTable::staticCtor");
 	ColourTable::staticCtor();
+	elog("[MC] loadDefaultGameRules");
 	app.loadDefaultGameRules();
 
 #ifdef _LARGE_WORLDS
+	elog("[MC] LevelRenderer::staticCtor");
 	LevelRenderer::staticCtor();
 #endif
 
@@ -4409,12 +4446,15 @@ void Minecraft::main()
 	}
 
 	// Common for all platforms
+	elog("[MC] IUIScene_CreativeMenu::staticCtor");
 	IUIScene_CreativeMenu::staticCtor();
 
 	// On PS4, we call Minecraft::Start from another thread, as this has been timed taking ~2.5 seconds and we need to do some basic
 	// rendering stuff so that we don't break the TRCs on SubmitDone calls
 #ifndef __ORBIS__
+	elog("[MC] Minecraft::start");
 	Minecraft::start(name, sessionId);
+	elog("[MC] Minecraft::start returned");
 #endif
 }
 

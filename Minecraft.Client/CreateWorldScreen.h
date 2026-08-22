@@ -12,6 +12,7 @@ private:
     EditBox *seedEdit;
     wstring resultFolder;
     bool done;
+    bool survivalMode;
 
 public:
 	CreateWorldScreen(Screen *lastScreen);

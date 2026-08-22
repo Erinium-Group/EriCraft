@@ -1,4 +1,4 @@
-La génération a démarré 02/03/2026 06:02:22.
+﻿La génération a démarré 04/03/2026 19:43:08.
 La verbosité de la journalisation a la valeur Normal.
      1>Projet "D:\EriCraft\MinecraftConsoles.sln" sur le nœud 1 (cibles par défaut).
      1>ValidateSolutionConfiguration:
@@ -49,13 +49,46 @@ La verbosité de la journalisation a la valeur Normal.
                  "D:\EriCraft\x64\Debug\windows.xbox.networking.realtimesession.dll" a été envisagé, mais il n'existe pas.
                  "D:\EriCraft\x64\Debug\windows.xbox.networking.realtimesession.exe" a été envisagé, mais il n'existe pas.
        InitializeBuildStatus:
+         Création de "x64\Debug\Minecraft.Client.tlog\unsuccessfulbuild", car "AlwaysCreate" a été spécifié.
          Mise à jour de l'horodatage "x64\Debug\Minecraft.Client.tlog\unsuccessfulbuild".
        ClCompile:
          Toutes les sorties sont à jour.
-         Toutes les sorties sont à jour.
+         C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Tools\MSVC\14.50.35717\bin\HostX64\x64\CL.exe /c /IWindows64\Iggy\include /ID:\EriCraft\Minecraft.Client\ /Zi /nologo /W3 /WX- /diagnostics:column /MP /Od /D _LARGE_WORLDS /D _DEBUG_MENUS_ENABLED /D _DEBUG /D _CRT_NON_CONFORMING_SWPRINTFS /D _CRT_SECURE_NO_WARNINGS /D _WINDOWS64 /D _HAS_STD_BYTE=0 /D _MBCS /Gm- /EHsc /MTd /GS- /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /GR /std:c++17 /Yu"stdafx.h" /Fp"D:\EriCraft\x64\Debug\Minecraft.Client.pch" /Fo"x64\Debug\\" /Fd"x64\Debug\vc145.pdb" /external:W3 /Gd /TP /FC /errorReport:queue CreateWorldScreen.cpp SelectWorldScreen.cpp
+         CreateWorldScreen.cpp
+         SelectWorldScreen.cpp
+     4>D:\EriCraft\Minecraft.World\Player.h(543,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         (compiler le fichier source '/SelectWorldScreen.cpp')
+         
+     4>D:\EriCraft\Minecraft.World\Player.h(543,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         (compiler le fichier source '/CreateWorldScreen.cpp')
+         
+     4>D:\EriCraft\Minecraft.World\Player.h(549,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         (compiler le fichier source '/CreateWorldScreen.cpp')
+         
+     4>D:\EriCraft\Minecraft.World\Player.h(549,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         (compiler le fichier source '/SelectWorldScreen.cpp')
+         
+     4>D:\EriCraft\Minecraft.World\TickNextTickData.h(32,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         (compiler le fichier source '/CreateWorldScreen.cpp')
+         
+     4>D:\EriCraft\Minecraft.World\TickNextTickData.h(32,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         (compiler le fichier source '/SelectWorldScreen.cpp')
+         
+     4>D:\EriCraft\Minecraft.World\TickNextTickData.h(38,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         (compiler le fichier source '/SelectWorldScreen.cpp')
+         
+     4>D:\EriCraft\Minecraft.World\TickNextTickData.h(38,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         (compiler le fichier source '/CreateWorldScreen.cpp')
+         
+     4>D:\EriCraft\Minecraft.World\TickNextTickData.h(43,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         (compiler le fichier source '/SelectWorldScreen.cpp')
+         
+     4>D:\EriCraft\Minecraft.World\TickNextTickData.h(43,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         (compiler le fichier source '/CreateWorldScreen.cpp')
+         
          Toutes les sorties sont à jour.
        Link:
-         C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Tools\MSVC\14.50.35717\bin\HostX64\x64\link.exe /ERRORREPORT:QUEUE /OUT:"D:\EriCraft\x64\Debug\Minecraft.Client.exe" /INCREMENTAL /ILK:"x64\Debug\Minecraft.Client.ilk" d3d11.lib ..\Minecraft.World\x64_Debug\Minecraft.World.lib kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib XInput9_1_0.lib ..\Minecraft.Client\Windows64\Miles\Lib\mss64.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"D:\EriCraft\x64\Debug\Minecraft.Client.pdb" /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"D:\EriCraft\x64\Debug\Minecraft.Client.lib" /MACHINE:X64 x64\Debug\AbstractTexturePack.obj
+         C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Tools\MSVC\14.50.35717\bin\HostX64\x64\link.exe /ERRORREPORT:QUEUE /OUT:"D:\EriCraft\x64\Debug\Minecraft.Client.exe" /INCREMENTAL /ILK:"x64\Debug\Minecraft.Client.ilk" d3d11.lib d3dcompiler.lib windowscodecs.lib ole32.lib ..\Minecraft.World\x64_Debug\Minecraft.World.lib kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib XInput9_1_0.lib ..\Minecraft.Client\Windows64\Miles\Lib\mss64.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"D:\EriCraft\x64\Debug\Minecraft.Client.pdb" /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"D:\EriCraft\x64\Debug\Minecraft.Client.lib" /MACHINE:X64 x64\Debug\AbstractTexturePack.obj
          x64\Debug\AchievementPopup.obj
          x64\Debug\AchievementScreen.obj
          x64\Debug\AllowAllCuller.obj
@@ -491,6 +524,7 @@ La verbosité de la journalisation a la valeur Normal.
          x64\Debug\4J_Render_stub.obj
          x64\Debug\4J_Input_stub.obj
          x64\Debug\4J_Storage_stub.obj
+         x64\Debug\MenuInput.obj
          x64\Debug\ClientConnection.obj
          x64\Debug\SoundEngine.obj
          x64\Debug\UIController.obj
@@ -512,7 +546,7 @@ La verbosité de la journalisation a la valeur Normal.
          Microsoft (R) Incremental Linker Version 14.50.35725.0
          Copyright (C) Microsoft Corporation.  All rights reserved.
          
-         "/OUT:D:\EriCraft\x64\Debug\Minecraft.Client.exe" /INCREMENTAL "/ILK:x64\Debug\Minecraft.Client.ilk" d3d11.lib ..\Minecraft.World\x64_Debug\Minecraft.World.lib kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib XInput9_1_0.lib ..\Minecraft.Client\Windows64\Miles\Lib\mss64.lib /MANIFEST "/MANIFESTUAC:level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG "/PDB:D:\EriCraft\x64\Debug\Minecraft.Client.pdb" /TLBID:1 /DYNAMICBASE /NXCOMPAT "/IMPLIB:D:\EriCraft\x64\Debug\Minecraft.Client.lib" /MACHINE:X64 x64\Debug\AbstractTexturePack.obj 
+         "/OUT:D:\EriCraft\x64\Debug\Minecraft.Client.exe" /INCREMENTAL "/ILK:x64\Debug\Minecraft.Client.ilk" d3d11.lib d3dcompiler.lib windowscodecs.lib ole32.lib ..\Minecraft.World\x64_Debug\Minecraft.World.lib kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib XInput9_1_0.lib ..\Minecraft.Client\Windows64\Miles\Lib\mss64.lib /MANIFEST "/MANIFESTUAC:level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG "/PDB:D:\EriCraft\x64\Debug\Minecraft.Client.pdb" /TLBID:1 /DYNAMICBASE /NXCOMPAT "/IMPLIB:D:\EriCraft\x64\Debug\Minecraft.Client.lib" /MACHINE:X64 x64\Debug\AbstractTexturePack.obj 
          x64\Debug\AchievementPopup.obj 
          x64\Debug\AchievementScreen.obj 
          x64\Debug\AllowAllCuller.obj 
@@ -948,6 +982,7 @@ La verbosité de la journalisation a la valeur Normal.
          x64\Debug\4J_Render_stub.obj 
          x64\Debug\4J_Input_stub.obj 
          x64\Debug\4J_Storage_stub.obj 
+         x64\Debug\MenuInput.obj 
          x64\Debug\ClientConnection.obj 
          x64\Debug\SoundEngine.obj 
          x64\Debug\UIController.obj 
@@ -982,7 +1017,23 @@ La génération a réussi.
        (ResolveAssemblyReferences cible) -> 
          C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\MSBuild\Current\Bin\amd64\Microsoft.Common.CurrentVersion.targets(2451,5): warning MSB3245: Impossible de résoudre cette référence. Impossible de trouver l'assembly "windows.xbox.networking.realtimesession". Vérifiez que l'assembly existe sur le disque. Si elle est requise par votre code, vous risquez d'obtenir des erreurs de compilation. [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
 
-    1 Avertissement(s)
+
+       "D:\EriCraft\MinecraftConsoles.sln" (cible par défaut) (1) ->
+       "D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj.metaproj" (cible par défaut) (2) ->
+       "D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj" (cible par défaut) (4) ->
+       (ClCompile cible) -> 
+         D:\EriCraft\Minecraft.World\Player.h(543,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         D:\EriCraft\Minecraft.World\Player.h(543,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         D:\EriCraft\Minecraft.World\Player.h(549,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         D:\EriCraft\Minecraft.World\Player.h(549,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         D:\EriCraft\Minecraft.World\TickNextTickData.h(32,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         D:\EriCraft\Minecraft.World\TickNextTickData.h(32,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         D:\EriCraft\Minecraft.World\TickNextTickData.h(38,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         D:\EriCraft\Minecraft.World\TickNextTickData.h(38,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         D:\EriCraft\Minecraft.World\TickNextTickData.h(43,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+         D:\EriCraft\Minecraft.World\TickNextTickData.h(43,1): warning C5208: la classe sans nom utilisée dans le nom de typedef ne peut pas déclarer de membres qui ne sont pas des membres de données non statiques, des énumérations de membres ou des classes membres [D:\EriCraft\Minecraft.Client\Minecraft.Client.vcxproj]
+
+    11 Avertissement(s)
     0 Erreur(s)
 
-Temps écoulé 00:00:04.26
+Temps écoulé 00:00:06.03

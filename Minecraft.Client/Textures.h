@@ -248,7 +248,7 @@ public:
 public:
 	void clearLastBoundId();
 
-private:
+public:
 	int loadTexture(TEXTURE_NAME texId, const wstring& resourceName);
 public:
 	int loadTexture(int idx);			// 4J added
